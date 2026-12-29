@@ -1,4 +1,43 @@
 #!/usr/bin/env bash
+SELF="$(readlink -f "$0")"
+
+runner_kind() {
+  local dir="$1"
+  if grep -q 4185400 "$dir/toolmanifest.vdf" 2>/dev/null; then 
+    echo arm64
+  elif [[ -f $dir/bin/wine ]]; then
+    echo x86
+  else
+    echo unknown
+  fi
+}
+
+run_x86() {
+  exec muvm --gpu-mode=drm -- "$(command -v env)" \
+  WINEPREFIX="$PREFIX" "${VARS[@]}" \
+  "$RUNNER/bin/wine" "$EXE" "${ARGS[@]}"
+}
+
+run_arm64() {
+  if ! command -v umu-run >/dev/null; then
+    [ -n "$W2_IN_NIX" ] && { echo "umu-run not found" >&2; exit 1; }
+    export W2_IN_NIX=1; exec nix shell nixpkgs#umu-launcher-unwrapped -c "$SELF" "$@"
+  fi
+  wrapper=$(readlink -f "$(command -v steam-asahi)")
+  fhs=$(grep -o '/nix/store/[^ "]*steam-asahi-env/bin/steam-asahi-env' "$wrapper" | head -1)
+  [ -n "$fhs" ] || { echo "error: steam-asahi not found or its wrapper changed" >&2; exit 1; }
+  unset ${!LC_@}
+  mkdir -p "$PREFIX"
+  local vars=(WINEPREFIX="$PREFIX" GAMEID="umu-${APPID:-default}"
+              PROTONPATH="$RUNNER" UMU_RUNTIME_UPDATE=0
+              LANG=C.UTF-8 LC_ALL=C.UTF-8 "${VARS[@]}")
+  exec muvm --gpu-mode=drm \
+  --env="NIX_LD=/run/current-system/sw/share/nix-ld/lib/ld.so" \
+  --env="NIX_LD_LIBRARY_PATH=/run/current-system/sw/share/nix-ld/lib" \
+  --env="LD_LIBRARY_PATH=/usr/lib:/run/current-system/sw/share/nix-ld/lib:/run/opengl-driver/lib" \
+  -- "$fhs" /usr/bin/env "${vars[@]}" "$(command -v umu-run)" "$EXE" "${ARGS[@]}"
+}
+
 conf="$HOME/.config/asahi-launcher/games/$1.conf"
 
 if [[ ! -f "$conf" ]]; then 
@@ -13,8 +52,14 @@ if [[ ! -f "$EXE" ]]; then
   exit 1
 fi
 
+kind="$(runner_kind "$RUNNER")"
+echo "runner: $kind"
+
 cd "$(dirname "$EXE")"
 
-exec muvm --gpu-mode=drm -- "$(command -v env)" \
-  WINEPREFIX="$PREFIX" DXVK_HUD=fps "${VARS[@]}" \
-  "$RUNNER/bin/wine" "$EXE" "${ARGS[@]}"
+case "$kind" in
+  x86)   run_x86 ;;
+  arm64) run_arm64 "$@" ;;
+  *)     echo "error: no Proton or Wine in $RUNNER" >&2; exit 1 ;;
+esac
+
