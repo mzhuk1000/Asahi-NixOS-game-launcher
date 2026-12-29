@@ -1,0 +1,44 @@
+#!/usr/bin/env bash
+shopt -s nullglob
+name="$1"
+exe="$2"
+conf="$HOME/.config/asahi-launcher/games/$name.conf"
+prefix="$HOME/Games/prefixes/$name"
+
+
+if [[ -z "$name" ]]; then
+  echo "Add a name please)"
+  exit 1
+fi
+
+if [[ -z "$exe" ]]; then 
+  echo "Pick a file please)"
+  exit 1
+fi 
+
+if [[ ! -f "$exe" ]]; then 
+  echo "error: your path to .exe is WRONG"
+  exit 1
+fi
+
+if [[ -f "$conf" ]]; then 
+  echo "error: I refuse to overwrite your already existing config"
+  exit 1
+fi
+
+exe="$(readlink -f "$exe")"
+runners=("$HOME"/Games/runners/*/ "$HOME"/.local/share/Steam/steamapps/common/Proton*ARM64*/)
+
+echo "Which runner?"
+select runner in "${runners[@]}"; do
+  [ -n "$runner" ] && break
+done
+
+{
+  printf 'NAME=%q\n' "$name"
+  printf 'EXE=%q\n' "$exe"
+  printf 'RUNNER=%q\n' "$runner"
+  printf 'PREFIX=%q\n' "$prefix"
+  echo 'VARS=()'
+  echo 'ARGS=()'
+} > "$conf"

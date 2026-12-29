@@ -38,6 +38,16 @@ run_arm64() {
   -- "$fhs" /usr/bin/env "${vars[@]}" "$(command -v umu-run)" "$EXE" "${ARGS[@]}"
 }
 
+games="$HOME/.config/asahi-launcher/games"
+
+if [[ -z "$1" ]]; then
+  echo "here are your games choose one:"
+  for f in "$games"/*.conf; do
+    echo basename "$f" .conf
+  done
+  exit 0
+fi
+
 conf="$HOME/.config/asahi-launcher/games/$1.conf"
 
 if [[ ! -f "$conf" ]]; then 
