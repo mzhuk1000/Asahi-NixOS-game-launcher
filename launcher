@@ -11,16 +11,71 @@ GAMES = Path.home() / ".config/asahi-launcher/games"
 def play(button, name):
     subprocess.Popen([str(HERE / "play"), name])
 
+def add_window(button, parent):
+    form = Gtk.Window(title="Add a game", transient_for=parent, modal=True)
+    form.set_default_size(500, -1)
+    box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+    box.set_margin_top(24)
+    box.set_margin_bottom(24)
+    box.set_margin_start(24)
+    box.set_margin_end(24)
+ 
+    name = Gtk.Entry(placeholder_text="Name")
+    exe = Gtk.Entry(placeholder_text="Path to the .exe")
+    save = Gtk.Button(label="Add")
+    
+    message = Gtk.Label()
+
+    def do_add(button):
+        result = subprocess.run(
+            [str(HERE / "add"), name.get_text(), exe.get_text()],
+            capture_output=True, text=True, stdin=subprocess.DEVNULL)
+        if result.returncode == 0:
+            form.close()
+        else:
+            message.set_text(result.stdout + result.stderr)
+
+    save.connect("clicked", do_add)
+
+    box.append(name)
+    box.append(exe)
+    box.append(save)
+    box.append(message)
+
+    form.set_child(box)
+    form.present()
+
+def edit(button, conf):
+  subprocess.Popen(["kitty", "nano", str(conf)])
+  row = Gtk.Box(spacing=8)
+
+
 def start(app):
     win = Gtk.ApplicationWindow(application=app, title="My games")
     win.set_default_size(500, 400)
     box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
+    box.set_size_request(300, -1)
+    box.set_halign(Gtk.Align.CENTER)
+    box.set_margin_top(24)
 
     for conf in sorted(GAMES.glob("*.conf")):
         name = conf.stem
-        button = Gtk.Button(label=name)
+        row = Gtk.Box(spacing=8)
+
+        button = Gtk.Button(label=name, hexpand=True)
         button.connect("clicked", play, name)
-        box.append(button)
+        row.append(button)
+
+        edbut = Gtk.Button(label="Edit")
+        edbut.connect("clicked", edit, conf)
+        row.append(edbut)
+
+        box.append(row)
+
+    plus = Gtk.Button(label="+")
+    plus.connect("clicked", add_window, win)
+    box.append(plus)
+
     win.set_child(box)
     win.present()
 

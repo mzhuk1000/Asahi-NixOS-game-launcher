@@ -32,18 +32,18 @@ play the game
 you will probably need to edit this
                
               
-Good-to-know stuff:                    
-0. do not use steam .exe files
+Good-to-know stuff:
+1. do not use steam .exe files
 they need things that I don't have
-1. first run is looong, it might hang on a black screen for a while
-2. if the path contains !, use single quotes or press Tab
-3. VARS is like Steam's launch options, ARGS goes after the .exe
+2. first run is looong, it might hang on a black screen for a while
+3. if the path contains !, use single quotes or press Tab
+4. VARS is like Steam's launch options, ARGS goes after the .exe
 for example:
 VARS=(DXVK_HUD=fps DXVK_FRAME_RATE=60)
 ARGS=(-windowed)
-4. Roughly how it works:
+5. Roughly how it works:
 config → muvm → umu → ARM64 Proton → game
 or
 config → muvm → x86 Wine → game
-5. pkill -f muvm is the exit command
+6. pkill -f muvm is the exit command
 
