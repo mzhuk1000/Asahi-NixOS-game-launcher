@@ -1,0 +1,20 @@
+#!/usr/bin/env bash
+conf="$HOME/.config/asahi-launcher/games/$1.conf"
+
+if [[ ! -f "$conf" ]]; then 
+  echo "error: configuration not found" >&2
+  exit 1 
+fi
+
+source "$conf"
+
+if [[ ! -f "$EXE" ]]; then
+  echo "error: executable not found" >&2    
+  exit 1
+fi
+
+cd "$(dirname "$EXE")"
+
+exec muvm --gpu-mode=drm -- "$(command -v env)" \
+  WINEPREFIX="$PREFIX" DXVK_HUD=fps "${VARS[@]}" \
+  "$RUNNER/bin/wine" "$EXE" "${ARGS[@]}"
