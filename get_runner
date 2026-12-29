@@ -1,0 +1,53 @@
+#!/usr/bin/env bash
+dir="$HOME/Games/runners"
+
+# list REPO ENDING, download links from its 20 newest releases
+list() {
+  curl -sf "https://api.github.com/repos/$1/releases?per_page=20" |
+    grep browser_download_url | cut -d'"' -f4 | grep -e "$2"
+}
+
+mapfile -t urls < <(
+  list GloriousEggroll/proton-ge-custom '-aarch64\.tar\.gz$'
+  list Kron4ek/Wine-Builds '-staging-amd64\.tar\.xz$'
+)
+
+if [[ ${#urls[@]} -eq 0 ]]; then
+  echo "nope, error (no internet?)"
+  exit 1
+fi
+
+echo "Which one?"
+select file in "${urls[@]##*/}"; do
+  [ -n "$file" ] && break
+done
+[ -n "$file" ] || exit 1
+
+url="${urls[REPLY-1]}"
+name="${file%.tar.*}"
+
+if [[ -d "$dir/$name" ]]; then 
+  echo "already got one"
+  exit 0
+fi 
+
+mkdir -p "$dir"
+cd "$dir" || exit 1
+
+curl -fLO "$url" || exit 1
+
+case "$file" in
+  GE-*) curl -fsSL "${url%.tar.gz}.sha512sum" | sha512sum -c ;;
+  *)    curl -fsSL "${url%/*}/sha256sums.txt" | sha256sum -c --ignore-missing ;;
+esac || { echo "error: broken download" >&2; rm -f "$file"; exit 1; }
+
+echo "unpacking, takes a minute..."
+if tar xf "$file"; then
+  echo "done"
+  rm -rf "$file"
+else
+  echo "nope, it failed"
+  rm -rf "$name"
+  exit 1
+fi
+
