@@ -27,11 +27,23 @@ if [[ -f "$conf" ]]; then
 fi
 
 exe="$(readlink -f "$exe")"
-runners=("$HOME"/Games/runners/*/ "$HOME"/.local/share/Steam/steamapps/common/Proton*ARM64*/)
 
-echo "Which runner?"
-select runner in "${runners[@]}"; do
-  [ -n "$runner" ] && break
+here="$(dirname "$(readlink -f "$0")")"
+
+while true; do
+  runners=("$HOME"/Games/runners/*/ "$HOME"/.local/share/Steam/steamapps/common/Proton*ARM64*/)
+
+  echo "Which runner?"
+  select runner in "${runners[@]}" "Download one"; do
+    [ -n "$runner" ] && break
+  done
+  [ -n "$runner" ] || exit 1
+
+  if [[ $runner != "Download one" ]]; then
+    break
+  else
+    "$here/get_runner"
+  fi
 done
 
 {
