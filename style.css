@@ -1,0 +1,26 @@
+window, window.background { background: #000000; }
+label { color: #ffffff; }
+label.banner {
+  font-family: "PxPlus IBM CGA-2y", "Press Start 2P", monospace;
+  font-weight: bold;
+  font-size: 1.8em;
+  color: #000000;
+  background: #ffffff;
+  padding: 0.4em;
+}
+label.title { font-family: "PxPlus IBM CGA-2y", "Press Start 2P", monospace; font-size: 2em; margin-bottom: 0.3em; }
+button {
+  background: #000000;
+  background-image: none;
+  border: 0.12em solid #ffffff;
+  border-radius: 0;
+  font-size: 1em;
+  padding: 0.6em;
+  min-height: 0;
+  min-width: 0;
+  box-shadow: none;
+  text-shadow: none;
+}
+button:hover { background: #ffffff; }
+button:hover label { color: #000000; }
+entry { background: #000000; color: #ffffff; border: 0.1em solid #ffffff; border-radius: 0; font-size: 1em; }

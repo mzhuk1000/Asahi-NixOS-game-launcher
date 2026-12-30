@@ -2,8 +2,9 @@
 import subprocess
 from pathlib import Path
 import gi
+import random
 gi.require_version("Gtk", "4.0")
-from gi.repository import Gtk
+from gi.repository import Gtk, Gdk, GLib
 
 HERE = Path(__file__).resolve().parent
 GAMES = Path.home() / ".config/asahi-launcher/games"
@@ -49,14 +50,58 @@ def edit(button, conf):
   subprocess.Popen(["kitty", "nano", str(conf)])
   row = Gtk.Box(spacing=8)
 
+class Fire(Gtk.DrawingArea):
+    COLS, ROWS, HOT = 14, 60, 36
+
+    def __init__(self):
+        super().__init__()
+        self.set_content_width(20)
+        self.heat = [[0] * self.COLS for _ in range(self.ROWS)]
+        self.heat[-1] = [self.HOT] * self.COLS
+        self.set_draw_func(self.paint)
+        GLib.timeout_add(50, self.burn)
+
+    def burn(self):
+        for y in range(self.ROWS - 1):
+            for x in range(self.COLS):
+                side = (x + random.randint(-1, 1)) % self.COLS
+                self.heat[y][x] = max(0, self.heat[y + 1][side] - random.randint(0, 2))
+        self.queue_draw()
+        return True
+
+    def paint(self, area, cr, width, height):
+        w, h = width / self.COLS, height / self.ROWS
+        for y, row in enumerate(self.heat):
+            for x, heat in enumerate(row):
+                if heat > 28: cr.set_source_rgb(1, 0.95, 0.6)
+                elif heat > 18: cr.set_source_rgb(1, 0.65, 0.1)
+                elif heat > 9: cr.set_source_rgb(0.9, 0.3, 0.05)
+                elif heat > 3: cr.set_source_rgb(0.5, 0.1, 0.05)
+                else: continue
+                cr.rectangle(x * w, y * h, w + 1, h + 1)
+                cr.fill()
 
 def start(app):
+    css = Gtk.CssProvider()
+    css.load_from_path(str(HERE / "style.css"))
+    size = Gtk.CssProvider()
+    for provider in (css, size):
+        Gtk.StyleContext.add_provider_for_display(
+            Gdk.Display.get_default(), provider, Gtk.STYLE_PROVIDER_PRIORITY_USER + 1)
+
     win = Gtk.ApplicationWindow(application=app, title="My games")
-    win.set_default_size(500, 400)
+    win.set_default_size(1000, 850)
+
     box = Gtk.Box(orientation=Gtk.Orientation.VERTICAL, spacing=8)
-    box.set_size_request(300, -1)
-    box.set_halign(Gtk.Align.CENTER)
-    box.set_margin_top(24)
+    box.set_valign(Gtk.Align.START)
+    box.set_margin_top(70)
+    box.set_margin_bottom(24)
+    box.set_margin_start(70)
+    box.set_margin_end(70)
+
+    title = Gtk.Label(label="your games:")
+    title.add_css_class("title")
+    box.append(title)
 
     for conf in sorted(GAMES.glob("*.conf")):
         name = conf.stem
@@ -66,9 +111,9 @@ def start(app):
         button.connect("clicked", play, name)
         row.append(button)
 
-        edbut = Gtk.Button(label="Edit")
-        edbut.connect("clicked", edit, conf)
-        row.append(edbut)
+        edit_button = Gtk.Button(label="Edit")
+        edit_button.connect("clicked", edit, conf)
+        row.append(edit_button)
 
         box.append(row)
 
@@ -76,7 +121,33 @@ def start(app):
     plus.connect("clicked", add_window, win)
     box.append(plus)
 
-    win.set_child(box)
+    scroll = Gtk.ScrolledWindow(hexpand=True, vexpand=True)
+    scroll.set_policy(Gtk.PolicyType.NEVER, Gtk.PolicyType.AUTOMATIC)
+    scroll.set_child(box)
+
+    # 10 equal columns: fire 1, games 8, fire 1
+    left = Fire()
+    sides = Gtk.Grid(column_homogeneous=True)
+    sides.attach(left, 0, 0, 1, 1)
+    sides.attach(scroll, 1, 0, 8, 1)
+    sides.attach(Fire(), 9, 0, 1, 1)
+
+    banner = Gtk.Label(label="ASAHI NIXOS GAME LAUNCHER")
+    banner.add_css_class("banner")
+    banner.set_wrap(True)
+    banner.set_justify(Gtk.Justification.CENTER)
+
+    outer = Gtk.Box(orientation=Gtk.Orientation.VERTICAL)
+    outer.append(banner)
+    outer.append(sides)
+
+    # one text size for the whole window; style.css measures everything in em
+    def fit():
+        px = max(9, min(win.get_width() / 42, win.get_height() / 36))
+        size.load_from_string(f"window {{ font-size: {px:.1f}px; }}")
+
+    left.connect("resize", lambda *_: GLib.idle_add(fit))
+    win.set_child(outer)
     win.present()
 
 app = Gtk.Application(application_id="io.github.zarcusza.launcher")
