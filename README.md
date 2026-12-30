@@ -1,5 +1,6 @@
+![Launcher Preview](launcher_preview.png)
 
-Hello this is my game launcher for Asahi NixOS, which I run on a M1 Pro mac. 
+Hello this is my game launcher for Asahi NixOS, which I run on an M1 Pro mac. 
 It was designed to run DRM-free Windows games using ARM64 Proton or x86 Wine. 
 I get my games from GOG (moooostly). Steam client is not needed or wanted. 
 
@@ -16,7 +17,7 @@ PS: If someone uses this ever: please let me know what happened
 What you need to run this:
 1. Asahi NixOS
 2. muvm
-3. steam-asahi (for enviromantal purpuses)
+3. steam-asahi
 4. nix-ld switched on: programs.nix-ld.enable = true;
                
               
